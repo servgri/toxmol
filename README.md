@@ -10,6 +10,8 @@ QSAR-сервис по датасету [Tox21](https://moleculenet.org/datasets
 [![RDKit](https://img.shields.io/badge/RDKit-2023.9-DE5A00)](https://www.rdkit.org/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 
+**Демо (Docker):** UI и API на одном порту **8510** — не пересекается с n8n (`5678`), типичным backend (`8000` / `8088`) и соседним фронтом (`3001`). Локальный Vite — **8512** (не дефолтный 5173).
+
 ---
 
 ## Что умеет
@@ -21,11 +23,31 @@ QSAR-сервис по датасету [Tox21](https://moleculenet.org/datasets
 - Rule-based ретросинтез на 1–2 стадии (RDKit reaction SMARTS)
 - Django Admin с логом `PredictionJob`
 
+### UI
+
+Workspace: SMILES, превью структуры, пайплайн.
+
+![ToxMol workspace](docs/ui/workspace.png)
+
+Predictions: QSAR-сводка, Lipinski/Veber, 12 эндпоинтов NR/SR.
+
+![Predictions](docs/ui/predictions.png)
+
+Similar: ближайшие молекулы Tox21 по Tanimoto.
+
+![Similar](docs/ui/similar.png)
+
+Retrosynthesis: SMARTS-маршрут (прекурсоры → продукт).
+
+![Retrosynthesis](docs/ui/retrosynthesis.png)
+
 ---
 
 ## Архитектура
 
 Демо-стек — два контейнера. Снаружи открыт только Nginx.
+
+![Поток запроса ToxMol](docs/architecture.svg)
 
 ```mermaid
 flowchart LR
@@ -45,6 +67,7 @@ flowchart LR
 
 В serving-образ **нет** PyTorch, Jupyter, FLAML, CatBoost и ClearML. Lightning-чеки остаётся research-артефактом: если `.pt` нет или torch не установлен, API берёт classical fallback.
 
+![Research pipeline](docs/pipeline.svg)
 
 ```
 backend/     Django API (molecules, predictions, similarity, retrosynthesis)
@@ -57,7 +80,7 @@ docs/        схемы для README
 
 ---
 
-## Стек и зачем он здесь
+## Стек
 
 | Слой | Технологии | Роль |
 |------|------------|------|
@@ -66,7 +89,7 @@ docs/        схемы для README
 | Химия | RDKit | парсинг SMILES, SVG, Morgan FP, SMARTS-реакции, Lipinski/Veber |
 | ML (research) | FLAML, LightGBM, XGBoost, PyTorch Lightning, ClearML | подбор моделей по 12 эндпоинтам |
 | ML (demo) | joblib + LightGBM / XGBoost / LogisticRegression | узкий образ, CPU-only |
-| Infra | Docker Compose, Nginx Alpine | Cloud.ru / локальное демо на порту 8510 |
+| Infra | Docker Compose, Nginx Alpine | локальное демо на порту 8510 |
 
 ---
 
@@ -107,6 +130,33 @@ docker compose exec api python manage.py createsuperuser
 ```
 
 Остановка: `docker compose down`. Модели и SQLite лежат в named volumes (`toxmol_models`, `toxmol_var`) — повторный `up` без переобучения.
+
+---
+
+## Локальная разработка
+
+API на **8511**, Vite на **8512** (прокси `/api` → 8511).
+
+```powershell
+pip install -r backend/requirements.txt
+cd backend
+$env:PYTHONPATH = ".."
+python manage.py migrate
+python manage.py prepare_models
+python manage.py runserver 0.0.0.0:8511
+```
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+```bash
+docker compose -f docker-compose.research.yml --profile cpu up --build
+```
+
+Jupyter: http://127.0.0.1:8889 (хост-порт 8889, чтобы не спорить с чужим 8888). GPU-профиль: `--profile gpu` и корневой `Dockerfile` (CUDA 11.8).
 
 ---
 

@@ -124,7 +124,7 @@ REST_FRAMEWORK = {
 CORS_ALLOW_ALL_ORIGINS = DEBUG
 CORS_ALLOWED_ORIGINS = _env_list(
     "CORS_ALLOWED_ORIGINS",
-    "http://localhost:8510,http://127.0.0.1:8510,http://localhost:5173,http://127.0.0.1:5173",
+    "http://localhost:8510,http://127.0.0.1:8510,http://localhost:8512,http://127.0.0.1:8512",
 )
 CORS_ALLOW_CREDENTIALS = True
 
