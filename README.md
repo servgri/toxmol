@@ -10,8 +10,6 @@ QSAR-сервис по датасету [Tox21](https://moleculenet.org/datasets
 [![RDKit](https://img.shields.io/badge/RDKit-2023.9-DE5A00)](https://www.rdkit.org/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 
-**Демо (Docker):** UI и API на одном порту **8510** — не пересекается с n8n (`5678`), типичным backend (`8000` / `8088`) и соседним фронтом (`3001`).
-
 ---
 
 ## Что умеет
