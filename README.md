@@ -27,8 +27,6 @@ QSAR-сервис по датасету [Tox21](https://moleculenet.org/datasets
 
 Демо-стек — два контейнера. Снаружи открыт только Nginx.
 
-![Поток запроса ToxMol](docs/architecture.svg)
-
 ```mermaid
 flowchart LR
   Browser["Браузер"] -->|":8510"| Nginx
@@ -47,7 +45,6 @@ flowchart LR
 
 В serving-образ **нет** PyTorch, Jupyter, FLAML, CatBoost и ClearML. Lightning-чеки остаётся research-артефактом: если `.pt` нет или torch не установлен, API берёт classical fallback.
 
-![Research pipeline](docs/pipeline.svg)
 
 ```
 backend/     Django API (molecules, predictions, similarity, retrosynthesis)
@@ -110,64 +107,6 @@ docker compose exec api python manage.py createsuperuser
 ```
 
 Остановка: `docker compose down`. Модели и SQLite лежат в named volumes (`toxmol_models`, `toxmol_var`) — повторный `up` без переобучения.
-
----
-
-## Cloud.ru
-
-Порт **8510/tcp** в security group. Не занимать 5678, 8000, 8088, 3001.
-
-1. VM Ubuntu 22.04, Docker + Compose plugin.
-2. `git clone` репозитория, `cp .env.example .env`.
-3. Задать `DJANGO_SECRET_KEY` и origin ВМ:
-
-```bash
-python3 -c "import secrets; print(secrets.token_urlsafe(48))"
-```
-
-```env
-DJANGO_DEBUG=0
-DJANGO_SECRET_KEY=<сгенерированный ключ>
-DJANGO_ALLOWED_HOSTS=<публичный-ip>,localhost
-CORS_ALLOWED_ORIGINS=http://<публичный-ip>:8510
-CSRF_TRUSTED_ORIGINS=http://<публичный-ip>:8510
-```
-
-4. `docker compose up -d --build`
-5. Открыть `http://<публичный-ip>:8510`
-
-Если перед инстансом HTTPS-балансировщик — пропишите `https://...` в `CORS_*` / `CSRF_*`. API уже читает `X-Forwarded-Proto`.
-
-Оценка размера: serving-образы без CUDA и Jupyter; фронт — multi-stage (Node → Nginx Alpine).
-
----
-
-## Локальная разработка
-
-API на **8511**, Vite на **5173** (прокси `/api` → 8511).
-
-```powershell
-pip install -r backend/requirements.txt
-cd backend
-$env:PYTHONPATH = ".."
-python manage.py migrate
-python manage.py prepare_models
-python manage.py runserver 0.0.0.0:8511
-```
-
-```powershell
-cd frontend
-npm install
-npm run dev
-```
-
-Research-ноутбук (не нужен для демо):
-
-```bash
-docker compose -f docker-compose.research.yml --profile cpu up --build
-```
-
-Jupyter: http://127.0.0.1:8889 (хост-порт 8889, чтобы не спорить с чужим 8888). GPU-профиль: `--profile gpu` и корневой `Dockerfile` (CUDA 11.8).
 
 ---
 
